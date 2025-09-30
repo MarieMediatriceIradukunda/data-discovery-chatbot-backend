@@ -1,0 +1,11 @@
+*.env
+*.lock
+*__pycache__/
+*.sqlite3
+*.pyc
+.vscode/
+.idea/
+.DS_Store
+logs/
+*.log
+instance/
