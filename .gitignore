@@ -9,3 +9,8 @@
 logs/
 *.log
 instance/
+data/
+models/
+storage/
+pgvector/
+pgvector-0.7.4/
