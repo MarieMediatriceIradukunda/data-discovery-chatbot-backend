@@ -1,0 +1,27 @@
+[tool.poetry]
+name = "data-discovery-chatbot"
+version = "0.1.0"
+description = ""
+authors = ["Marie Mediatrice Iradukunda <mariemdeiatrice.iradukunda@rra.gov.rw>"]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.11"
+sentence-transformers = "^5.1.1"
+sqlalchemy = "^2.0.43"
+psycopg2-binary = "^2.9.10"
+pgvector = "^0.4.1"
+pdfplumber = "^0.11.7"
+pytesseract = "^0.3.13"
+pillow = "^11.3.0"
+pymupdf = "^1.26.4"
+fastapi = "^0.118.0"
+uvicorn = "^0.37.0"
+python-multipart = "^0.0.20"
+reportlab = "^4.4.4"
+dotenv = "^0.9.9"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
