@@ -2,8 +2,9 @@ import json
 import numpy as np
 from sentence_transformers import SentenceTransformer
 from sqlalchemy import create_engine, text
-from config import DATABASE_URL, EMBEDDING_MODEL_PATH, EMBEDDING_DIM
+from ..config import DATABASE_URL, EMBEDDING_MODEL_PATH, EMBEDDING_DIM
 from typing import List, Dict
+import os
 
 engine = create_engine(DATABASE_URL, future=True)
 model = SentenceTransformer(EMBEDDING_MODEL_PATH)
@@ -100,3 +101,23 @@ def query_similar(question: str, k: int = 5):
                 }
             )
         return rows
+
+
+def check_if_already_embedded(pdf_path: str) -> bool:
+    """
+    Check if a PDF has already been embedded in the vector database.
+
+    This uses a small .embedded marker file as a simple cache.
+    Replace with an actual DB check if you track embeddings elsewhere.
+    """
+    flag_file = f"{pdf_path}.embedded"
+    return os.path.exists(flag_file)
+
+
+def mark_as_embedded(pdf_path: str):
+    """
+    Create a marker file to indicate that this PDF was successfully embedded.
+    """
+    flag_file = f"{pdf_path}.embedded"
+    with open(flag_file, "w") as f:
+        f.write("done")

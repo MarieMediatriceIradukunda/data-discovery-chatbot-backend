@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from starlette import status
 
 
-from config import SECRET_KEY, ACCESS_TOKEN_EXPIRE_MINUTES, JWT_HASH_ALGORITHM, DOMAIN_SERVER, SECURED_COOKIES_ONLY
+from ..config import SECRET_KEY, ACCESS_TOKEN_EXPIRE_MINUTES, JWT_HASH_ALGORITHM, DOMAIN_SERVER, SECURED_COOKIES_ONLY
 from .database import SessionLocal
 from .models import Users
 
