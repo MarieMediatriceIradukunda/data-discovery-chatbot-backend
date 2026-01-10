@@ -11,6 +11,7 @@ app = FastAPI(root_path="/api", title="RRA Data Discovery Chatbot", version="1.0
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
+        "*",
         "http://localhost:3000",
         "http://127.0.0.1:5500",
         "http://127.0.0.1:3000",
