@@ -1,8 +1,9 @@
 # chat_store.py
 from sqlalchemy import create_engine, text
+
 from ..config import DATABASE_URL
-from .logger import setup_logger
 from .llm import get_llm
+from .logger import setup_logger
 
 logger = setup_logger("ChatStore")
 
@@ -11,13 +12,14 @@ engine = create_engine(DATABASE_URL, future=True)
 
 def save_chat(session_id, user_msg, bot_msg, username, title=None):
     with engine.begin() as conn:
-        result = conn.execute(
-            text("SELECT title FROM chat_history WHERE session_id = :sid LIMIT 1"),
-            {"sid": session_id},
-        ).fetchone()
+        if not title:
+            result = conn.execute(
+                text("SELECT title FROM chat_history WHERE session_id = :sid LIMIT 1"),
+                {"sid": session_id},
+            ).fetchone()
 
-        if result is None or not result[0]:
-            title = user_msg[:60]
+            if result is None or not result[0]:
+                title = user_msg[:60]  # fallback short title
 
         conn.execute(
             text(
