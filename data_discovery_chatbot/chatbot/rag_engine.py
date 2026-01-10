@@ -1,10 +1,12 @@
 # rag_engine.py
 from langchain_core.runnables import RunnableLambda, RunnablePassthrough
-from .retriever import retrieve_context
+
 from .llm import get_llm, get_prompt
 from .logger import setup_logger
+from .retriever import retrieve_context
 
 logger = setup_logger("RAG")
+
 
 def initialize_rag_pipeline():
     logger.info("Initializing RAG pipeline")

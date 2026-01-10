@@ -10,8 +10,13 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from starlette import status
 
-
-from ..config import SECRET_KEY, ACCESS_TOKEN_EXPIRE_MINUTES, JWT_HASH_ALGORITHM, DOMAIN_SERVER, SECURED_COOKIES_ONLY
+from ..config import (
+    ACCESS_TOKEN_EXPIRE_MINUTES,
+    DOMAIN_SERVER,
+    JWT_HASH_ALGORITHM,
+    SECRET_KEY,
+    SECURED_COOKIES_ONLY,
+)
 from .database import SessionLocal
 from .models import Users
 
@@ -63,9 +68,7 @@ def authenticate_user(username: str, password: str, db: Session):
 def create_access_token(username: str, user_id: int, expires_delta: timedelta):
     encode = {"sub": username, "id": user_id}
     expires = datetime.now() + expires_delta
-    encode.update(
-        {"exp": expires, "timeout": ACCESS_TOKEN_EXPIRE_MINUTES * 60 * 1000}
-    )
+    encode.update({"exp": expires, "timeout": ACCESS_TOKEN_EXPIRE_MINUTES * 60 * 1000})
     return jwt.encode(encode, SECRET_KEY, algorithm=JWT_HASH_ALGORITHM)
 
 
@@ -87,9 +90,7 @@ async def get_current_user(request: Request, db: Session = db_dependency):
             )
 
         token = decrypt_token(encrypted_token)
-        payload = jwt.decode(
-            token, SECRET_KEY, algorithms=[JWT_HASH_ALGORITHM]
-        )
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[JWT_HASH_ALGORITHM])
         username: str = payload.get("sub")
         user_id: int = payload.get("id")
         exp: int = payload.get("exp")

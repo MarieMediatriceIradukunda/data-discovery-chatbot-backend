@@ -1,7 +1,9 @@
 import uuid
+
 from sqlalchemy import create_engine, text
-from .embeddings import get_embedding_model
+
 from ..config import DATABASE_URL
+from .embeddings import get_embedding_model
 from .logger import setup_logger
 
 logger = setup_logger("VectorStore")

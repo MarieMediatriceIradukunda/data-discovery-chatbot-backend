@@ -1,5 +1,6 @@
 # db_init.py
 from sqlalchemy import create_engine, text
+
 from ..config import DATABASE_URL, EMBEDDING_DIM
 
 engine = create_engine(DATABASE_URL, future=True)

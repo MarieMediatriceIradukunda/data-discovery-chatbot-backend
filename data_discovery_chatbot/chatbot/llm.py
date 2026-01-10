@@ -1,8 +1,9 @@
 from langchain_community.chat_models import ChatOllama
 from langchain_core.prompts import ChatPromptTemplate
-from .vector_store import query_similar
+
 from ..config import OLLAMA_MODEL
 from .logger import setup_logger
+from .vector_store import query_similar
 
 logger = setup_logger("LLM")
 

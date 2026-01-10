@@ -1,8 +1,8 @@
-from .pdf_loader import load_pdfs_from_directory
 from .cleaner import clean_docs
+from .logger import setup_logger
+from .pdf_loader import load_pdfs_from_directory
 from .text_splitter import split_documents
 from .vector_store import upsert_chunks
-from .logger import setup_logger
 
 logger = setup_logger("Ingestion")
 

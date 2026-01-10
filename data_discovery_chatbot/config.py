@@ -1,6 +1,7 @@
 import os
-from dotenv import load_dotenv
 from pathlib import Path
+
+from dotenv import load_dotenv
 
 load_dotenv()
 
@@ -29,6 +30,4 @@ CHROMA_DIR = BASE_DIR / "storage" / "chroma_db"
 
 COLLECTION_NAME = "rra_documents"
 
-EMBEDDING_MODEL = (
-    BASE_DIR / "models" / "all-MiniLM-L6-v2"
-)
+EMBEDDING_MODEL = BASE_DIR / "models" / "all-MiniLM-L6-v2"

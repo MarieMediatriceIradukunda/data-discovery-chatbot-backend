@@ -1,6 +1,6 @@
 # retriever.py
-from .vector_store import query_similar
 from .logger import setup_logger
+from .vector_store import query_similar
 
 logger = setup_logger("Retriever")
 
