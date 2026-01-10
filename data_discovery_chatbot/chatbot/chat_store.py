@@ -1,12 +1,15 @@
+# chat_store.py
 from sqlalchemy import create_engine, text
-from .llm_wrapper import generate_chat_title_ollama
-
 from ..config import DATABASE_URL
+from .logger import setup_logger
+from .llm import get_llm
+
+logger = setup_logger("ChatStore")
 
 engine = create_engine(DATABASE_URL, future=True)
 
 
-def save_chat(session_id: str, user_msg: str, bot_msg: str, username: str,title: str = None):
+def save_chat(session_id, user_msg, bot_msg, username, title=None):
     with engine.begin() as conn:
         result = conn.execute(
             text("SELECT title FROM chat_history WHERE session_id = :sid LIMIT 1"),
@@ -14,9 +17,7 @@ def save_chat(session_id: str, user_msg: str, bot_msg: str, username: str,title:
         ).fetchone()
 
         if result is None or not result[0]:
-            title = generate_chat_title_ollama(user_msg)
-        else:
-            title = result[0]
+            title = user_msg[:60]
 
         conn.execute(
             text(
@@ -35,33 +36,21 @@ def save_chat(session_id: str, user_msg: str, bot_msg: str, username: str,title:
         )
 
 
-# def save_chat(session_id: str, user_msg: str, bot_msg: str, username: str):
-#     with engine.begin() as conn:
-#         conn.execute(
-#             text(
-#                 """
-#             INSERT INTO chat_history (session_id, user_message, bot_response, username)
-#             VALUES (:sid, :um, :bm, :username)
-#             """
-#             ),
-#             {"sid": session_id, "um": user_msg, "bm": bot_msg, "username": username},
-#         )
-
-
 def get_chat_history(username: str, limit: int = 100):
     with engine.connect() as conn:
-        res = conn.execute(
+        rows = conn.execute(
             text(
                 """
-            SELECT user_message, bot_response,title, created_at
-            FROM chat_history
-            WHERE username = :username
-            ORDER BY created_at ASC
-            LIMIT :lim
-            """
+                SELECT user_message, bot_response, title, created_at
+                FROM chat_history
+                WHERE username = :u
+                ORDER BY created_at ASC
+                LIMIT :l
+                """
             ),
-            {"username": username, "lim": limit},
-        )
-        return [
-            {"user": r[0], "bot": r[1],"title":r[2], "ts": r[3].isoformat()} for r in res.fetchall()
-        ]
+            {"u": username, "l": limit},
+        ).fetchall()
+
+    return [
+        {"user": r[0], "bot": r[1], "title": r[2], "ts": r[3].isoformat()} for r in rows
+    ]
