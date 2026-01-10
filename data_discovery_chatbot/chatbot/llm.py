@@ -95,16 +95,16 @@ Title:
     return title
 
 
-def ask_question_with_context(
-    question: str,
-    llm: ChatOllama,
-    top_k: int = 3,
-) -> dict:
+def ask_question_with_context(question, llm, top_k=3, context_override=None):
     greeting = _is_greeting(question, llm)
     if greeting:
         return {"answer": greeting, "title": "Greeting"}
 
     chunks = query_similar(question, k=top_k)
+
+    # Prepend conversation history if any
+    if context_override:
+        chunks.insert(0, context_override)
 
     if not chunks:
         answer = "I do not have information about this question."
