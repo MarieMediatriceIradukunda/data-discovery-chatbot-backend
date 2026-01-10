@@ -96,6 +96,7 @@ Title:
 
 
 def ask_question_with_context(question, llm, top_k=3, context_override=None):
+
     greeting = _is_greeting(question, llm)
     if greeting:
         return {"answer": greeting, "title": "Greeting"}

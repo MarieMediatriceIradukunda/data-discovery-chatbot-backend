@@ -1,12 +1,11 @@
-import traceback
 import uuid
-
-from fastapi import APIRouter, Depends, Query
+import traceback
+from fastapi import APIRouter, Query, Depends
 from fastapi.responses import JSONResponse
 
-from ..authentication.auth import get_current_user
-from .chat_store import get_chat_history, save_chat
 from .llm import ask_question_with_context, get_llm
+from .chat_store import save_chat, get_chat_history
+from ..authentication.auth import get_current_user
 
 router = APIRouter()
 llm = get_llm()
@@ -21,11 +20,9 @@ async def ask(
     try:
         username = current_user["username"]
 
-        # Generate session ID if not provided
         if not session_id:
             session_id = str(uuid.uuid4())
 
-        # Fetch previous messages for this session (context for follow-ups)
         history = get_chat_history(username=username, limit=10, session_id=session_id)
         context_text = ""
         for msg in history:
@@ -48,6 +45,7 @@ async def ask(
             username=username,
             title=title,
         )
+
         return JSONResponse(
             status_code=200,
             content={
@@ -66,5 +64,28 @@ async def ask(
                 "title": "System Error",
                 "answer": "Internal server error occurred",
                 "error": str(e),
+            },
+        )
+
+
+@router.get("/chat/history")
+async def chat_history(
+    limit: int = Query(100, description="Number of messages to fetch"),
+    current_user: dict = Depends(get_current_user),
+):
+    """
+    Retrieve authenticated user's chat history.
+    """
+    try:
+        username = current_user["username"]
+        history = get_chat_history(username=username, limit=limit)
+        return JSONResponse(status_code=200, content={"history": history})
+    except Exception as e:
+        traceback.print_exc()
+        return JSONResponse(
+            status_code=500,
+            content={
+                "error": str(e),
+                "message": "Failed to fetch chat history",
             },
         )
