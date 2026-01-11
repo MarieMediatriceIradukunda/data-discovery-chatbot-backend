@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from cryptography.fernet import Fernet
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -21,11 +21,14 @@ from .database import SessionLocal
 from .models import Users
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
 bcrypt_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_bearer = OAuth2PasswordBearer(tokenUrl="auth/login")
+
 cipher_suite = Fernet(SECRET_KEY)
 
-# config = Config()
+
+# ---------------- MODELS ---------------- #
 
 
 class CreateUserRequest(BaseModel):
@@ -47,6 +50,9 @@ class Token(BaseModel):
     token_type: str
 
 
+# ---------------- DB ---------------- #
+
+
 def get_db():
     db = SessionLocal()
     try:
@@ -55,21 +61,20 @@ def get_db():
         db.close()
 
 
-db_dependency = Depends(get_db)
-
-
-def authenticate_user(username: str, password: str, db: Session):
-    user = db.query(Users).filter(Users.username == username).first()
-    if not user or not bcrypt_context.verify(password, user.hashed_password):
-        return False
-    return user
+# ---------------- UTILS ---------------- #
 
 
 def create_access_token(username: str, user_id: int, expires_delta: timedelta):
-    encode = {"sub": username, "id": user_id}
-    expires = datetime.now() + expires_delta
-    encode.update({"exp": expires, "timeout": ACCESS_TOKEN_EXPIRE_MINUTES * 60 * 1000})
-    return jwt.encode(encode, SECRET_KEY, algorithm=JWT_HASH_ALGORITHM)
+    expire = datetime.now(tz=timezone.utc) + expires_delta
+
+    payload = {
+        "sub": username,
+        "id": user_id,
+        "exp": int(expire.timestamp()),  # ✅ FIX
+        "timeout": int(expires_delta.total_seconds()),
+    }
+
+    return jwt.encode(payload, SECRET_KEY, algorithm=JWT_HASH_ALGORITHM)
 
 
 def encrypt_token(token: str) -> str:
@@ -80,84 +85,55 @@ def decrypt_token(encrypted_token: str) -> str:
     return cipher_suite.decrypt(encrypted_token.encode()).decode()
 
 
-async def get_current_user(request: Request, db: Session = db_dependency):
-    try:
-        encrypted_token = request.cookies.get("access_token")
-        if not encrypted_token:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Not authenticated.",
-            )
+# ---------------- AUTH DEPENDENCY ---------------- #
 
+
+async def get_current_user(request: Request, db: Session = Depends(get_db)):
+    encrypted_token = request.cookies.get("access_token")
+
+    if not encrypted_token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    try:
         token = decrypt_token(encrypted_token)
         payload = jwt.decode(token, SECRET_KEY, algorithms=[JWT_HASH_ALGORITHM])
+
         username: str = payload.get("sub")
         user_id: int = payload.get("id")
         exp: int = payload.get("exp")
         timeout: int = payload.get("timeout")
 
-        if username is None or user_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Could not validate user.",
-            )
+        if not username or not user_id:
+            raise HTTPException(status_code=401, detail="Invalid token")
+
+        if datetime.now(tz=timezone.utc).timestamp() > exp:
+            user = db.query(Users).filter(Users.id == user_id).first()
+            if user:
+                user.currently_active = False
+                db.commit()
+            raise HTTPException(status_code=401, detail="Session expired")
+
         user = db.query(Users).filter(Users.username == username).first()
-        if user is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="User not found in database.",
-            )
-        if exp and datetime.now().timestamp() > exp:
-            user.currently_active = False
-            db.commit()
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Session has expired. Please login again.",
-            )
+        if not user:
+            raise HTTPException(status_code=401, detail="User not found")
+
         user.last_active = datetime.now()
         user.currently_active = True
         db.commit()
-        return {"username": username, "id": user_id, "timeout": timeout}
+
+        return {
+            "username": username,
+            "id": user_id,
+            "timeout": timeout,
+            "first_name": user.first_name,
+            "is_admin": user.is_admin,
+        }
 
     except JWTError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired token.",
-        )
+        raise HTTPException(status_code=401, detail="Invalid token")
 
 
-@router.post("/", status_code=status.HTTP_201_CREATED)
-async def create_user(
-    create_user_request: CreateUserRequest, db: Session = db_dependency
-):
-    user = (
-        db.query(Users).filter(Users.username == create_user_request.username).first()
-    )
-    if user:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Username already exists.",
-        )
-    create_user_model = Users(
-        username=create_user_request.username,
-        email=create_user_request.email,
-        hashed_password=bcrypt_context.hash(create_user_request.password),
-        first_name=create_user_request.first_name,
-        last_name=create_user_request.last_name,
-        department=create_user_request.department,
-        division=create_user_request.division,
-        p_title=create_user_request.p_title,
-        p_level=create_user_request.p_level,
-        is_admin=create_user_request.is_admin,
-        registration_date=datetime.now(),
-        login_count=0,
-        timeout_flag=create_user_request.timeout_flag,
-        currently_active=False,
-        last_active=None,
-    )
-    db.add(create_user_model)
-    db.commit()
-    return {"message": "User created successfully"}
+# ---------------- ROUTES ---------------- #
 
 
 @router.post("/login", response_model=Token)
@@ -166,46 +142,46 @@ async def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ):
+    # LDAP authentication
     try:
-        conn = Connection(
+        Connection(
             server=DOMAIN_SERVER,
             user=f"revenue\\{form_data.username}",
             password=form_data.password,
-            auto_bind=True,  # Must be True to allow authentication.
+            auto_bind=True,
         )
     except Exception:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid domain username or password.",
-        )
+        raise HTTPException(status_code=401, detail="Invalid domain credentials")
 
     user = db.query(Users).filter(Users.username == form_data.username).first()
     if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found in database.",
-        )
+        raise HTTPException(status_code=401, detail="User not found")
 
-    # Increment login count
     user.login_count += 1
     user.last_active = datetime.now()
     user.currently_active = True
     db.commit()
-    db.refresh(user)
-    if user.timeout_flag:
-        exp_period = ACCESS_TOKEN_EXPIRE_MINUTES
-    else:
-        exp_period = 60 * 24 * 30  # 30 days for non-timeout users
-    token = create_access_token(user.username, user.id, timedelta(minutes=exp_period))
+
+    exp_minutes = ACCESS_TOKEN_EXPIRE_MINUTES if user.timeout_flag else 60 * 24 * 30
+
+    token = create_access_token(
+        user.username,
+        user.id,
+        timedelta(minutes=exp_minutes),
+    )
+
     encrypted_token = encrypt_token(token)
+
     response.set_cookie(
         key="access_token",
         value=encrypted_token,
         httponly=True,
-        secure=SECURED_COOKIES_ONLY,
-        samesite="strict",
-        max_age=exp_period * 60,
+        secure=False, 
+        samesite="lax",
+        path="/",
+        max_age=exp_minutes * 60,
     )
+
     return {
         "access_token": encrypted_token,
         "token_type": "bearer",
@@ -214,59 +190,22 @@ async def login(
     }
 
 
+@router.get("/check-session")
+async def check_session(current_user: dict = Depends(get_current_user)):
+    return {"message": "Session valid", "user": current_user}
+
+
 @router.post("/logout")
 async def logout(
     response: Response,
-    db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     user = db.query(Users).filter(Users.id == current_user["id"]).first()
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found.",
-        )
-    user.last_active = datetime.now()
-    user.currently_active = False
-    db.commit()
-    db.refresh(user)
+    if user:
+        user.currently_active = False
+        user.last_active = datetime.now()
+        db.commit()
+
     response.delete_cookie("access_token")
-
-    return {"message": "Logged out successfully."}
-
-
-def decode_refresh_token(token: str):
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        return payload["sub"]
-    except jwt.ExpiredSignatureError:
-        return None
-
-
-@router.post("/refresh-token")
-async def refresh_access_token(
-    response: Response, current_user: dict = Depends(get_current_user)
-):
-    user = current_user.get("username")
-    user_id = current_user.get("id")
-    exp_period = ACCESS_TOKEN_EXPIRE_MINUTES
-    new_token = create_access_token(user, user_id, timedelta(minutes=exp_period))
-    new_token_encrypted = encrypt_token(token=new_token)
-    response.set_cookie(
-        key="access_token",
-        value=new_token_encrypted,
-        httponly=True,
-        secure=SECURED_COOKIES_ONLY,
-        samesite="strict",
-        max_age=60 * exp_period,
-    )
-
-    return {
-        "access_token": new_token_encrypted,
-        "token_type": "bearer",
-    }
-
-
-@router.get("/check-session")
-async def check_session(current_user: dict = Depends(get_current_user)):
-    return {"message": "Your session is valid", "user": current_user}
+    return {"message": "Logged out"}
