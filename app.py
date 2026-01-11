@@ -28,3 +28,4 @@ app.include_router(auth_routes.router)
 app.include_router(chatbot_routes.router, prefix="/api")
 app.include_router(admin_routes.router)
 models.Base.metadata.create_all(bind=engine)
+
