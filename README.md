@@ -118,7 +118,7 @@ def initialize_rag_pipeline():
 ### **1. Clone the Repository**
 
 ```bash
-git clone http://192.168.0.133/rradata-science/data-discovery-chatbot.git
+git clone https://github.com/MarieMediatriceIradukunda/data-discovery-chatbot-backend.git
 cd data-discovery-chatbot
 ```
 ---
