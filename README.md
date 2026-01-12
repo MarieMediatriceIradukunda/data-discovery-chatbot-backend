@@ -95,6 +95,51 @@ def initialize_rag_pipeline():
 ```
 ---
 
+## 🛠️ File Structure
+```
+RRA-Data-Discovery-Chatbot/
+├── app.py # FastAPI entry point
+├── data/ # Raw/intermediate data
+├── models/ # ML / embedding models
+├── pgvector/ # PostgreSQL vector extension
+├── storage/ # Uploaded & processed documents
+├── pyproject.toml # Poetry configuration
+├── poetry.lock # Locked dependencies
+└── data_discovery_chatbot/ # Core backend package
+   ├── authentication/ # User auth & DB models
+   ├── chatbot/ # AI, RAG, and chat logic
+   ├── config.py # Central configuration
+   └── init.py
+```
+
+---
+
+### 🔐 `authentication/`
+Handles user authentication, roles, and database models.  
+**Key files:**
+- `auth.py` → Login, logout, session validation  
+- `admin.py` → Admin routes  
+- `database.py` → DB connections  
+- `models.py` → ORM models
+
+### 🤖 `chatbot/`
+Core AI and chat logic.  
+**Key files:**
+- `api.py` → Chat endpoints  
+- `chat_store.py` → Chat history storage  
+- `llm.py` → LLM initialization  
+- `rag_engine.py` → RAG orchestration  
+- `retriever.py` → Fetches relevant document chunks  
+- `vector_store.py` → Embedding storage & similarity search  
+- `ingestion.py`, `pdf_loader.py`, `text_splitter.py` → Document processing  
+
+### ⚙️ `config.py`
+Central config file for:
+- Database connection
+- Secret keys
+- Model paths
+- Environment settings
+ 
 ## 🏗️ Project workflow
 
 
