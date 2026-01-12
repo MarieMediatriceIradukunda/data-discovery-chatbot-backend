@@ -9,8 +9,8 @@ from pydantic import BaseModel
 from .llm import ask_question_with_context, get_llm
 from .chat_store import (
     save_chat,
-    get_chat_messages, 
-    get_chat_sessions,  
+    get_chat_messages,
+    get_chat_sessions,
 )
 from ..authentication.auth import get_current_user
 
@@ -88,7 +88,7 @@ async def ask(
 
 
 # ======================
-#  SESSION-SPECIFIC HISTORY (THIS FIXES YOUR ISSUE)
+#  SESSION-SPECIFIC HISTORY 
 # ======================
 
 
