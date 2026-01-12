@@ -35,11 +35,11 @@ This system integrates **AI-powered conversational search** and **context-aware 
 - Stores **chat history** and user sessions in **PostgreSQL**
 - Integrates **AI/LLM models** for answering user queries based on document 
 
-1. **Authentication**
+## 1. **Authentication**
    - `/auth` → login, logout, session check
    - User roles and permissions
-
-2. **Chat API**
+---
+## 2. **Chat API**
    - `/api/chat/ask` → Ask a question and get AI response
    - `/api/chat/history/{session_id}` → Retrieve session chat history
    - `/api/chat/sessions` → Retrieve all sessions for a user
@@ -115,20 +115,20 @@ def initialize_rag_pipeline():
 
 ## 🚀 Getting Started
 
-### **1 Clone the Repository**
+### **1. Clone the Repository**
 
 ```bash
 git clone http://192.168.0.133/rradata-science/data-discovery-chatbot.git
 cd data-discovery-chatbot
 ```
-
-### **2 Install Backend Dependencies with Poetry**
+---
+### **2. Install Backend Dependencies with Poetry**
 
 ```bash
 poetry install
 ```
-
-### **3 Set Environment Variables**
+---
+### **3. Set Environment Variables**
 
 Create a `.env` file in the root directory:
 
@@ -139,8 +139,8 @@ EMBEDDING_MODEL_PATH=models/all-MiniLM-L6-v2
 STORAGE_DIR=storage
 ACCESS_TOKEN_EXPIRE_MINUTES=30
 ```
-
-### **4 Setup Database**
+---
+### **4. Setup Database**
 
 ```bash
 createdb rra_chatbot
@@ -157,21 +157,26 @@ CREATE TABLE chat_history (
     created_at TIMESTAMP DEFAULT NOW()
 );
 ```
-### **5 Run Backend**
+---
+
+### **5. Run Backend**
 
 ```bash
 poetry run uvicorn app:app --reload 
 ```
 The backend will be available at `http://localhost:8000`.
+
 ---
 
 ## 👥 Contributors
 
 **Project Lead:**  
-   -Mediatrice IRADUKUNDA, Professional Data Scientist
+   - Mediatrice IRADUKUNDA, Professional Data Scientist
    - Alleluia Mireille KIREZI,  Professional Data Scientist
-   - Jean Bertrand CYIZA B., Data Engineer 
-**Institution:** Rwanda Revenue Authority (RRA)  
+   - Jean Bertrand CYIZA B., Data Engineer
+
+**Institution:** Rwanda Revenue Authority (RRA)
+
 **Team:** Data science
 
 ---
