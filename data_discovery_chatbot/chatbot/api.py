@@ -7,7 +7,11 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from .llm import ask_question_with_context, get_llm
-from .chat_store import save_chat, get_chat_history
+from .chat_store import (
+    save_chat,
+    get_chat_messages, 
+    get_chat_sessions,  
+)
 from ..authentication.auth import get_current_user
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
@@ -15,7 +19,7 @@ llm = get_llm()
 
 
 # ======================
-# Request / Response Models
+# Request Model
 # ======================
 
 
@@ -25,7 +29,7 @@ class AskRequest(BaseModel):
 
 
 # ======================
-# Ask Question (POST)
+# Ask Question
 # ======================
 
 
@@ -39,14 +43,13 @@ async def ask(
         question = payload.question
         session_id = payload.session_id or str(uuid.uuid4())
 
-        # Fetch recent chat history
-        history = get_chat_history(username=username, limit=10, session_id=session_id)
+        #  ONLY fetch messages for THIS session
+        history = get_chat_messages(username=username, session_id=session_id)
 
         context_text = ""
-        for msg in history:
+        for msg in history[-10:]:
             context_text += f"User: {msg['user']}\nBot: {msg['bot']}\n"
 
-        # Ask LLM
         result = ask_question_with_context(
             question=question,
             llm=llm,
@@ -55,9 +58,8 @@ async def ask(
         )
 
         answer = str(result.get("answer", ""))
-        title = str(result.get("title", "RRA Assistant Response"))
+        title = str(result.get("title", "RRA Assistant"))
 
-        # Save chat
         save_chat(
             session_id=session_id,
             user_msg=question,
@@ -86,18 +88,18 @@ async def ask(
 
 
 # ======================
-# Chat History (GET)
+#  SESSION-SPECIFIC HISTORY (THIS FIXES YOUR ISSUE)
 # ======================
 
 
-@router.get("/history")
-async def chat_history(
-    limit: int = 100,
+@router.get("/history/{session_id}")
+async def chat_history_by_session(
+    session_id: str,
     current_user: dict = Depends(get_current_user),
 ):
     try:
         username = current_user["username"]
-        history = get_chat_history(username=username, limit=limit)
+        history = get_chat_messages(username=username, session_id=session_id)
         return {"history": history}
 
     except Exception as e:
@@ -109,3 +111,8 @@ async def chat_history(
                 "error": str(e),
             },
         )
+
+
+@router.get("/sessions")
+async def chat_sessions(current_user: dict = Depends(get_current_user)):
+    return get_chat_sessions(current_user["username"])
