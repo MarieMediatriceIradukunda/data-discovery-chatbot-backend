@@ -1,93 +1,181 @@
-# Data Discovery chatbot
+# 🧠 RRA Data Discovery Chatbot
 
+### **A central AI-powered platform designed to help data professionals discover, understand, and access institutional data and reports efficiently.**
 
+---
 
-## Getting started
+## 📘 Overview
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+Data professionals in RRA often struggle to **find, understand, and access the right data** due to scattered sources and insufficient documentation. This slows down analysis and decision-making processes.  
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+The **RRA Data Discovery Chatbot** addresses this by acting as a **centralized, searchable knowledge base** that enables users to:
 
-## Add your files
+- **Locate data sources:** Identify where specific datasets and reports are stored
+- **Support onboarding and collaboration:** Assist new staff and cross-functional teams in discovering and navigating available resources
+- **Centralize institutional knowledge:** Serve as a single point of reference for data assets across departments
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+This system integrates **AI-powered conversational search** and **context-aware retrieval**, improving efficiency and data-driven decision-making.
 
+---
+
+## 🎯 Objectives
+
+1. **Act as a central catalog:** Serve as a searchable knowledge base for all institutional data assets.  
+2. **Locate data sources:** Guide users to the location of specific reports, datasets, and dashboards.  
+3. **Support onboarding and collaboration:** Assist staff in navigating RRA’s data resources quickly.  
+4. **Enable efficient decision-making:** Reduce the time spent searching for information and enhance productivity.
+
+---
+
+## 🏗️ Project Architecture
+
+**Main Components:**
+
+- Handles **authentication**, session management, and chat operations
+- Stores **chat history** and user sessions in **PostgreSQL**
+- Integrates **AI/LLM models** for answering user queries based on document 
+
+1. **Authentication**
+   - `/auth` → login, logout, session check
+   - User roles and permissions
+
+2. **Chat API**
+   - `/api/chat/ask` → Ask a question and get AI response
+   - `/api/chat/history/{session_id}` → Retrieve session chat history
+   - `/api/chat/sessions` → Retrieve all sessions for a user
+
+**Sample backend code (FastAPI setup):**
+```python
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from data_discovery_chatbot.authentication import auth as auth_routes
+from data_discovery_chatbot.chatbot import api as chatbot_routes
+
+app = FastAPI(title="RRA Data Discovery Chatbot", version="1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(auth_routes.router)
+app.include_router(chatbot_routes.router, prefix="/api")
 ```
-cd existing_repo
-git remote add origin http://192.168.0.133/rradata-science/data-discovery-chatbot.git
-git branch -M master
-git push -uf origin master
+---
+
+## 3. Database (PostgreSQL)
+
+**Stores:**
+- User accounts and roles
+- Chat sessions and messages
+- Metadata for indexed documents
+
+Supports efficient queries for context-aware responses.
+
+---
+
+## 4. AI / RAG Engine
+
+- Uses LangChain for retrieval-augmented generation (RAG)
+- Integrates PDFs and other structured documents as knowledge sources
+- Provides context-aware answers leveraging:
+  - Last 10 messages in the session
+  - Relevant document chunks retrieved from embeddings
+- Embedding models are pre-trained and stored locally for fast retrieval
+
+**Sample RAG initialization:**
+```python
+def initialize_rag_pipeline():
+    llm = get_llm()
+    prompt = get_prompt()
+    chain = {"context": RunnableLambda(retrieve_context), "question": RunnablePassthrough()} | prompt | llm
+    return chain
+```
+---
+
+## 🏗️ Project workflow
+
+
+![alt text](image.jpeg)
+
+
+---
+
+## ⚙️ Features
+
+- 🔍 **Context-Aware Answers** → Uses AI + document embeddings  
+- 👥 **Session Management** → Tracks chat history per user 
+- 🏛 **Institutional Alignment** → Responses are aligned with RRA guidelines and procedures.
+- 🌍 **Scalable & Extensible** →  Easy integration with other APIs
+
+---
+
+
+## 🚀 Getting Started
+
+### **1 Clone the Repository**
+
+```bash
+git clone http://192.168.0.133/rradata-science/data-discovery-chatbot.git
+cd data-discovery-chatbot
 ```
 
-## Integrate with your tools
+### **2 Install Backend Dependencies with Poetry**
 
-- [ ] [Set up project integrations](http://192.168.0.133/rradata-science/data-discovery-chatbot/-/settings/integrations)
+```bash
+poetry install
+```
 
-## Collaborate with your team
+### **3 Set Environment Variables**
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+Create a `.env` file in the root directory:
 
-## Test and Deploy
+```bash
+DATABASE_URL=postgresql+psycopg2://username:password@localhost:5432/rra_chatbot
+SECRET_KEY=your_secret_key
+EMBEDDING_MODEL_PATH=models/all-MiniLM-L6-v2
+STORAGE_DIR=storage
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+```
 
-Use the built-in continuous integration in GitLab.
+### **4 Setup Database**
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+```bash
+createdb rra_chatbot
+```
+**Sample chat table schema:**
+```sql
+CREATE TABLE chat_history (
+    id SERIAL PRIMARY KEY,
+    session_id VARCHAR(255),
+    username VARCHAR(255),
+    user_msg TEXT,
+    bot_msg TEXT,
+    title VARCHAR(255),
+    created_at TIMESTAMP DEFAULT NOW()
+);
+```
+### **5 Run Backend**
 
-***
+```bash
+poetry run uvicorn app:app --reload 
+```
+The backend will be available at `http://localhost:8000`.
+---
 
-# Editing this README
+## 👥 Contributors
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+**Project Lead:**  
+   -Mediatrice IRADUKUNDA, Professional Data Scientist
+   - Alleluia Mireille KIREZI,  Professional Data Scientist
+   - Jean Bertrand CYIZA B., Data Engineer 
+**Institution:** Rwanda Revenue Authority (RRA)  
+**Team:** Data science
 
-## Suggestions for a good README
+---
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+## 📄 License
 
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+This project is for **institutional use** under the Rwanda Revenue Authority.
