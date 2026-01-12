@@ -7,28 +7,14 @@ engine = create_engine(DATABASE_URL, future=True)
 
 
 def save_chat(session_id, user_msg, bot_msg, username, title=None):
-    """
-    Save a single Q&A pair inside a session.
-    Title is set ONLY once (first message of session).
-    """
     with engine.begin() as conn:
         if title is None:
             existing = conn.execute(
-                text(
-                    """
-                    SELECT title
-                    FROM chat_history
-                    WHERE session_id = :sid
-                    LIMIT 1
-                """
-                ),
+                text("SELECT title FROM chat_history WHERE session_id = :sid LIMIT 1"),
                 {"sid": session_id},
             ).fetchone()
 
-            if existing is None:
-                title = user_msg[:60]
-            else:
-                title = existing[0]
+            title = existing[0] if existing else user_msg[:60]
 
         conn.execute(
             text(
@@ -49,30 +35,22 @@ def save_chat(session_id, user_msg, bot_msg, username, title=None):
 
 
 def get_chat_messages(username: str, session_id: str):
-    """
-    Return messages ONLY for one session
-    """
     with engine.connect() as conn:
         rows = conn.execute(
             text(
                 """
                 SELECT user_message, bot_response
                 FROM chat_history
-                WHERE username = :u
-                  AND session_id = :sid
+                WHERE username = :u AND session_id = :sid
                 ORDER BY created_at ASC
             """
             ),
             {"u": username, "sid": session_id},
         ).fetchall()
-
     return [{"user": r[0], "bot": r[1]} for r in rows]
 
 
 def get_chat_sessions(username: str):
-    """
-    Sidebar: list of chats (sessions)
-    """
     with engine.connect() as conn:
         rows = conn.execute(
             text(
@@ -90,10 +68,5 @@ def get_chat_sessions(username: str):
         ).fetchall()
 
     return [
-        {
-            "session_id": r[0],
-            "title": r[1],
-            "last_ts": r[2].isoformat(),
-        }
-        for r in rows
+        {"session_id": r[0], "title": r[1], "last_ts": r[2].isoformat()} for r in rows
     ]
